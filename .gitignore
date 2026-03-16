@@ -1,0 +1,65 @@
+# Flutter/Dart
+.dart_tool/
+.packages
+.pub-cache/
+.pub/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+.flutter-plugins
+.flutter-plugins-dependencies
+.melos_tool/
+
+# Flutter generated
+generated_plugin_registrant.dart
+
+# Android / Gradle
+**/android/.gradle/
+**/android/local.properties
+**/android/.idea/
+**/android/.cxx/
+**/android/app/*.iml
+**/android/*.iml
+**/android/captures/
+**/android/.settings/
+**/android/gradle/
+**/android/gradlew
+**/android/gradlew.bat
+**/android/gradle-wrapper.jar
+**/android/gradle-wrapper.properties
+**/android/app/build/
+**/android/build/
+**/android/**/build/
+
+# iOS (in case you add it later)
+**/ios/Flutter/Flutter.framework
+**/ios/Flutter/Flutter.podspec
+**/ios/Flutter/Generated.xcconfig
+**/ios/Flutter/ephemeral/
+**/ios/Pods/
+**/ios/.symlinks/
+**/ios/Runner.xcworkspace/
+**/ios/Runner/GeneratedPluginRegistrant.*
+
+# Web (if enabled)
+**/web/.dart_tool/
+**/web/build/
+
+# VSCode / IntelliJ / Android Studio
+.vscode/
+.idea/
+*.iml
+
+# Logs and misc
+*.log
+*.tmp
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Env / secrets
+.env
+.env.*
