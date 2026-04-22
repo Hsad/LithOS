@@ -69,13 +69,17 @@ class TaskRepository {
   }
 
   Future<void> update(TaskModel task) async {
+    final prereqString = task.prerequisiteIds.isEmpty
+        ? null
+        : task.prerequisiteIds.join(',');
+
     await (_db.update(_db.tasks)..where((t) => t.id.equals(task.id))).write(
       TasksCompanion(
         title: Value(task.title),
         parentId: Value(task.parentId),
         state: Value(task.state.key),
         isProject: Value(task.isProject),
-        prerequisiteId: Value(task.prerequisiteId),
+        prerequisiteId: Value(prereqString),
         deferralCount: Value(task.deferralCount),
         completedAt: Value(
           task.completedAt?.millisecondsSinceEpoch,
@@ -141,22 +145,51 @@ class TaskRepository {
     return last ?? (await getById(parentId))!;
   }
 
-  Future<void> setPrerequisite(String taskId, String prereqId) async {
+  /// Replace the full prerequisite list for a task.
+  Future<void> setPrerequisites(String taskId, List<String> prereqIds) async {
+    final raw =
+        prereqIds.isEmpty ? null : prereqIds.toSet().toList().join(',');
     await (_db.update(_db.tasks)..where((t) => t.id.equals(taskId))).write(
-      TasksCompanion(prerequisiteId: Value(prereqId)),
+      TasksCompanion(prerequisiteId: Value(raw)),
     );
   }
 
-  Future<void> clearPrerequisite(String taskId) async {
-    await (_db.update(_db.tasks)..where((t) => t.id.equals(taskId))).write(
-      const TasksCompanion(prerequisiteId: Value(null)),
-    );
+  /// Add one or more prerequisites, preserving any existing ones.
+  Future<void> addPrerequisites(String taskId, List<String> prereqIds) async {
+    if (prereqIds.isEmpty) return;
+    final task = await getById(taskId);
+    if (task == null) return;
+    final merged = {
+      ...task.prerequisiteIds,
+      ...prereqIds,
+    }.toList();
+    await setPrerequisites(taskId, merged);
   }
 
-  Future<bool> isPrerequisiteMet(String? prereqId) async {
-    if (prereqId == null) return true;
-    final prereq = await getById(prereqId);
-    return prereq == null || prereq.isCompleted;
+  /// Remove a single prerequisite from a task.
+  Future<void> removePrerequisite(String taskId, String prereqId) async {
+    final task = await getById(taskId);
+    if (task == null) return;
+    final remaining =
+        task.prerequisiteIds.where((id) => id != prereqId).toList();
+    await setPrerequisites(taskId, remaining);
+  }
+
+  /// Clear all prerequisites for a task.
+  Future<void> clearPrerequisites(String taskId) async {
+    await setPrerequisites(taskId, const []);
+  }
+
+  /// Check if all prerequisites are met (or missing in the DB).
+  Future<bool> arePrerequisitesMet(List<String> prereqIds) async {
+    if (prereqIds.isEmpty) return true;
+    for (final id in prereqIds) {
+      final prereq = await getById(id);
+      if (prereq != null && !prereq.isCompleted) {
+        return false;
+      }
+    }
+    return true;
   }
 
   /// Check if all children of a project are complete.

@@ -111,8 +111,9 @@ class YardPhysicsWidgetState extends State<YardPhysicsWidget>
     _bodies[block.id] = body;
   }
 
-  double _blockWidth(double weight) => (weight / kBlockBase) * 1.2;
-  double _blockHeight(double weight) => (weight / kBlockBase) * 0.6;
+  // Keep blocks visually square by using the same scaling for width and height.
+  double _blockWidth(double weight) => (weight / kBlockBase) * 1.0;
+  double _blockHeight(double weight) => (weight / kBlockBase) * 1.0;
 
   void _tick(Duration elapsed) {
     final micros = elapsed.inMicroseconds;
@@ -251,8 +252,8 @@ class _YardPainter extends CustomPainter {
       final py = pos.y * scaleY;
 
       final weight = block?.sizeWeight ?? kBlockBase;
-      final bw = (weight / kBlockBase) * 1.2 * scaleX;
-      final bh = (weight / kBlockBase) * 0.6 * scaleY;
+      final bw = (weight / kBlockBase) * 1.0 * scaleX;
+      final bh = (weight / kBlockBase) * 1.0 * scaleY;
 
       final isComposite = block?.type == BlockType.composite;
 
@@ -277,19 +278,21 @@ class _YardPainter extends CustomPainter {
         width: bw,
         height: bh,
       );
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(rect, Radius.circular(isComposite ? 6 : 3)),
-        fillPaint,
-      );
+      final outerRRect =
+          RRect.fromRectAndRadius(rect, Radius.circular(isComposite ? 6 : 3));
+      canvas.drawRRect(outerRRect, fillPaint);
 
       final edgePaint = Paint()
         ..color = Colors.white.withAlpha(30)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1;
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(rect, Radius.circular(isComposite ? 6 : 3)),
-        edgePaint,
-      );
+      canvas.drawRRect(outerRRect, edgePaint);
+
+      // Internal subdivision for composite blocks: faint grid indicating
+      // how many parts (subtasks) the block represents.
+      if (isComposite && block != null) {
+        _drawCompositeSubdivisions(canvas, rect, block.partCount);
+      }
 
       canvas.restore();
     }
@@ -305,6 +308,86 @@ class _YardPainter extends CustomPainter {
           ? const Color(0xFF5C4A30)
           : const Color(0xFF8B7355),
     };
+  }
+
+  void _drawCompositeSubdivisions(
+    Canvas canvas,
+    Rect rect,
+    int partCount,
+  ) {
+    if (partCount <= 1) return;
+
+    // Partition the partCount into rows such as [4,3,2,2] for 11.
+    final rows = _partitionIntoRows(partCount);
+    final rowCount = rows.length;
+    if (rowCount == 0) return;
+
+    final inset = 2.0;
+    final inner = rect.deflate(inset);
+    final rowHeight = inner.height / rowCount;
+    final maxInRow = rows.reduce(max);
+
+    final paint = Paint()
+      ..color = Colors.black.withAlpha(35)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.8;
+
+    var top = inner.top;
+    for (final count in rows) {
+      final rowRect = Rect.fromLTWH(
+        inner.left,
+        top,
+        inner.width,
+        rowHeight,
+      );
+
+      // Width scaling so rows with fewer parts are visually narrower.
+      final widthFactor = count / maxInRow;
+      final scaledWidth = rowRect.width * widthFactor.clamp(0.4, 1.0);
+      final centeredRow = Rect.fromCenter(
+        center: rowRect.center,
+        width: scaledWidth,
+        height: rowRect.height,
+      );
+
+      // Draw row outline.
+      canvas.drawRect(centeredRow, paint);
+
+      // Vertical splits inside the row.
+      if (count > 1) {
+        final cellWidth = centeredRow.width / count;
+        for (var i = 1; i < count; i++) {
+          final x = centeredRow.left + cellWidth * i;
+          canvas.drawLine(
+            Offset(x, centeredRow.top),
+            Offset(x, centeredRow.bottom),
+            paint,
+          );
+        }
+      }
+
+      top += rowHeight;
+    }
+  }
+
+  /// Simple greedy row partitioning: prefer rows of up to 4 cells,
+  /// with a reasonable spread (e.g. 11 -> [4,4,3]).
+  List<int> _partitionIntoRows(int n) {
+    const maxRow = 4;
+    if (n <= 0) return const [];
+    final rows = <int>[];
+    var remaining = n;
+
+    while (remaining > 0) {
+      var take = min(maxRow, remaining);
+      // Avoid ending with a row of size 1 when possible.
+      if (remaining - take == 1 && take > 2) {
+        take -= 1;
+      }
+      rows.add(take);
+      remaining -= take;
+    }
+    return rows;
   }
 
   @override

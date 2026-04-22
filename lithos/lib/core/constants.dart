@@ -1,5 +1,6 @@
 const double kBlockBase = 40.0;
-const double kDeferralScale = 8.0;
+// Each deferral adds 25% of a standard block's "volume".
+const double kDeferralScale = kBlockBase * 0.25; // 10.0
 
 const Map<String, double> kBurnerWeights = {
   'frontBurner': 4.0,

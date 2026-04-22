@@ -12,10 +12,10 @@ extension TaskStateExt on TaskState {
   };
 
   String get label => switch (this) {
-    TaskState.frontBurner => 'Front Burner',
-    TaskState.normal => 'Normal',
-    TaskState.backBurner => 'Back Burner',
-    TaskState.shelved => 'Shelved',
+    TaskState.frontBurner => '⚡ 4x',
+    TaskState.normal => '🔥 2x',
+    TaskState.backBurner => '🌱 1x',
+    TaskState.shelved => '❄️ 0x',
   };
 
   double get drawWeight => kBurnerWeights[key] ?? 1.0;
@@ -34,7 +34,8 @@ class TaskModel {
   final String? parentId;
   final TaskState state;
   final bool isProject;
-  final String? prerequisiteId;
+  /// Stored in the database as a comma-separated string in `prerequisiteId`.
+  final List<String> prerequisiteIds;
   final int deferralCount;
   final DateTime createdAt;
   final DateTime? completedAt;
@@ -46,7 +47,7 @@ class TaskModel {
     this.parentId,
     required this.state,
     required this.isProject,
-    this.prerequisiteId,
+    this.prerequisiteIds = const [],
     required this.deferralCount,
     required this.createdAt,
     this.completedAt,
@@ -68,7 +69,7 @@ class TaskModel {
     String? parentId,
     TaskState? state,
     bool? isProject,
-    String? prerequisiteId,
+    List<String>? prerequisiteIds,
     int? deferralCount,
     DateTime? completedAt,
     DateTime? shelvedUntil,
@@ -83,10 +84,9 @@ class TaskModel {
       parentId: clearParent ? null : (parentId ?? this.parentId),
       state: state ?? this.state,
       isProject: isProject ?? this.isProject,
-      prerequisiteId:
-          clearPrerequisite
-              ? null
-              : (prerequisiteId ?? this.prerequisiteId),
+      prerequisiteIds: clearPrerequisite
+          ? const []
+          : (prerequisiteIds ?? this.prerequisiteIds),
       deferralCount: deferralCount ?? this.deferralCount,
       createdAt: createdAt,
       completedAt:
@@ -96,22 +96,31 @@ class TaskModel {
     );
   }
 
-  static TaskModel fromEntry(TaskEntry e) => TaskModel(
-    id: e.id,
-    title: e.title,
-    parentId: e.parentId,
-    state: TaskStateExt.fromKey(e.state),
-    isProject: e.isProject,
-    prerequisiteId: e.prerequisiteId,
-    deferralCount: e.deferralCount,
-    createdAt: DateTime.fromMillisecondsSinceEpoch(e.createdAt),
-    completedAt:
-        e.completedAt != null
-            ? DateTime.fromMillisecondsSinceEpoch(e.completedAt!)
-            : null,
-    shelvedUntil:
-        e.shelvedUntil != null
-            ? DateTime.fromMillisecondsSinceEpoch(e.shelvedUntil!)
-            : null,
-  );
+  static TaskModel fromEntry(TaskEntry e) {
+    final raw = e.prerequisiteId;
+    final prereqIds = raw == null || raw.trim().isEmpty
+        ? <String>[]
+        : raw
+            .split(',')
+            .map((s) => s.trim())
+            .where((s) => s.isNotEmpty)
+            .toList();
+
+    return TaskModel(
+      id: e.id,
+      title: e.title,
+      parentId: e.parentId,
+      state: TaskStateExt.fromKey(e.state),
+      isProject: e.isProject,
+      prerequisiteIds: prereqIds,
+      deferralCount: e.deferralCount,
+      createdAt: DateTime.fromMillisecondsSinceEpoch(e.createdAt),
+      completedAt: e.completedAt != null
+          ? DateTime.fromMillisecondsSinceEpoch(e.completedAt!)
+          : null,
+      shelvedUntil: e.shelvedUntil != null
+          ? DateTime.fromMillisecondsSinceEpoch(e.shelvedUntil!)
+          : null,
+    );
+  }
 }

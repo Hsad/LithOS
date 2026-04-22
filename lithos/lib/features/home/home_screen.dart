@@ -121,15 +121,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   letterSpacing: -0.5,
                 ),
               ),
-              const SizedBox(height: 2),
-              Text(
-                'one small thing at a time',
-                style: TextStyle(
-                  color: cs.onSurface.withAlpha(140),
-                  fontSize: 12,
-                ),
-              ),
-              const Spacer(),
               TextField(
                 controller: _controller,
                 focusNode: _focusNode,

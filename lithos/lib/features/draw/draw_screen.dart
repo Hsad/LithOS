@@ -30,6 +30,29 @@ class DrawScreen extends ConsumerWidget {
 
     final task = result.task;
 
+    Future<void> _focusOnPrereq() async {
+      final prereq = result.blockedByPrereq;
+      if (prereq == null) return;
+
+      // Look up tasks so we can respect the prerequisite's own prerequisites.
+      final allTasks = ref.read(allTasksProvider).valueOrNull ?? [];
+      final index = {for (final t in allTasks) t.id: t};
+
+      TaskModel? nextBlocker;
+      for (final id in prereq.prerequisiteIds) {
+        final t = index[id];
+        if (t != null && !t.isCompleted) {
+          nextBlocker = t;
+          break;
+        }
+      }
+
+      ref.read(currentDrawProvider.notifier).state = DrawResult(
+        task: prereq,
+        blockedByPrereq: nextBlocker,
+      );
+    }
+
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
@@ -57,7 +80,9 @@ class DrawScreen extends ConsumerWidget {
               _BlockedBanner(
                 prereq: result.blockedByPrereq!,
                 onGoToPrereq: () {
-                  context.push('/tasks/${result.blockedByPrereq!.id}');
+                  // Fire-and-forget; the banner just switches focus
+                  // to treating the prerequisite as the drawn task.
+                  _focusOnPrereq();
                 },
                 onMarkDone: () async {
                   final messenger = ScaffoldMessenger.of(context);

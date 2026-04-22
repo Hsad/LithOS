@@ -52,9 +52,9 @@ class DrawService {
 
     final task = eligibleTasks[picked];
 
-    // Check for unmet prerequisite
-    if (task.prerequisiteId != null) {
-      final prereq = taskIndex[task.prerequisiteId];
+    // Check for unmet prerequisites (returning the first unmet one, if any).
+    for (final prereqId in task.prerequisiteIds) {
+      final prereq = taskIndex[prereqId];
       if (prereq != null && !prereq.isCompleted) {
         return DrawResult(task: task, blockedByPrereq: prereq);
       }

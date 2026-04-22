@@ -81,6 +81,20 @@ class AppDatabase extends _$AppDatabase {
     },
   );
 
+  /// Danger zone: wipe all user data (tasks, blocks, owned items, economy)
+  /// and recreate the default economy row. Intended for testing / reset.
+  Future<void> resetAll() async {
+    await transaction(() async {
+      await delete(tasks).go();
+      await delete(blocks).go();
+      await delete(ownedItems).go();
+      await delete(economy).go();
+      await into(economy).insert(
+        EconomyCompanion.insert(id: const Value(1)),
+      );
+    });
+  }
+
   static QueryExecutor _openConnection() {
     return driftDatabase(name: 'lithos');
   }
